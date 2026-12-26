@@ -33,7 +33,7 @@ describe <- function(...) {
 }
 ```
 
-[Department and institution to be added]
+Department of Statistics, Abubakar Tafawa Balewa University
 
 Correspondence: batesthommie@gmail.com
 
@@ -297,7 +297,7 @@ Claude Opus 5.6 (Anthropic), a large language model, was used to write much of t
 
 ## Funding
 
-[To be completed by the author.]
+This work received no specific funding.
 
 ## Data, Materials, and Online Resources
 
