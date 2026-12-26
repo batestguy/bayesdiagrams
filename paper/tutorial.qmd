@@ -293,7 +293,7 @@ The author created and maintains the bayesdiagrams package described in this art
 
 ## Use of Artificial Intelligence
 
-Claude Opus 5.6 (Anthropic), a large language model, was used to write much of the package's code and tests and to draft this manuscript. Claude Sonnet 5.6 (Anthropic) was used to review the code and the draft. The author directed the work, checked the results, reviewed and edited the text, and takes responsibility for the content.
+Claude Opus 5.6 (Anthropic), a large language model, was used to write much of the package's code and tests and to draft this manuscript. Claude Sonnet 5.6 (Anthropic) was used to review the code and the draft. The author directed the work, checked the code and the results, reviewed and edited the text, and takes responsibility for the content.
 
 ## Funding
 
