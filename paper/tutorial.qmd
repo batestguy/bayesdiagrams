@@ -1,0 +1,306 @@
+---
+title: "Seeing the Model: A Tutorial on Diagrams for Checking and Reporting Bayesian Analyses"
+author: "Jerry Zachary Bannister"
+format:
+  docx:
+    toc: false
+    number-sections: false
+    reference-doc: reference.docx
+bibliography: references.bib
+csl: https://www.zotero.org/styles/apa
+execute:
+  echo: true
+  message: false
+  warning: false
+knitr:
+  opts_chunk:
+    dev: ragg_png
+    dpi: 300
+filters:
+  - at: post-render
+    path: alt-text.lua
+---
+
+```{r setup}
+#| include: false
+library(bayesdiagrams)
+num <- function(x, d = 2) formatC(x, digits = d, format = "f")
+# descriptions for screen readers; alt-text.lua attaches them to the figures
+alts <- list()
+describe <- function(...) {
+  alts <<- c(alts, list(...))
+  writeLines(vapply(alts, alt_text, ""), "alt-text.txt")
+}
+```
+
+[Department and institution to be added]
+
+Correspondence: batesthommie@gmail.com
+
+## Abstract
+
+A Bayesian analysis is only as clear as its model, yet models are often reported as a line of code or a table of priors. Readers then have to work out for themselves which prior belongs to which parameter and how the levels of a multilevel model connect. This tutorial shows how to use a style of diagram popularized by John Kruschke, in which every prior and likelihood is marked by a small icon of its family of distributions and every arrow points at the parameter it informs. I explain how to read the diagrams, how to draw one from a few typed lines, and how to obtain one from a model written for brms, rstanarm, or JAGS. Three examples cover a regression, repeated measures on the same people, and success rates in several groups. A fourth shows how a diagram exposes an error that produces no warning and leaves the estimated mean almost unchanged. The tutorial closes with advice on reporting a diagram, including a text description for readers who use a screen reader. The examples use bayesdiagrams, a free R package, and all code is public.
+
+*Keywords:* Bayesian statistics, multilevel models, priors, visualization, reporting, R
+
+## Introduction
+
+Before readers can judge a Bayesian analysis they need to know what the model assumed. The Bayesian Analysis Reporting Guidelines ask authors to explain the likelihood and all its parameters, to explain the hierarchical structure of any multilevel model, and to explain and justify every prior [@kruschke2021]. Published articles often fall short. @kruschke2021 reports that, of 99 applied articles in one review [@vandeschoot2017], 55.6% did not state the settings of their priors. Checklists help authors remember what to report [@depaoli2017], but a list of priors still leaves readers to assemble the model in their heads. A diagram can do that assembly for them. In the style used in the textbook *Doing Bayesian Data Analysis* [@kruschke2015], each distribution is drawn as a small icon with its parameters written beside it, and an arrow runs from each prior to the parameter it describes. Directed acyclic graphs, which show only which variables depend on which, are more familiar. They usually leave the distributions out, and @kruschke2013 described them as "incomplete at best" (para. 1) for understanding hierarchical models.
+
+These diagrams have been laborious to make. @baath2013 called them "quite tricky to make" (para. 1) and offered a drawing template, and @kurz2020 showed how to assemble one in R panel by panel. Software exists for PyMC models in Python [@browne2023] and, in a web browser, for JAGS code [@dias]. The R package used here, bayesdiagrams [@bannister2026], draws them from typed formulas or directly from brms [@burkner2017], rstanarm [@goodrich2025], and JAGS [@plummer2003] models. A diagram taken directly from the model has an advantage over one drawn by hand, since it shows what the code says and not what the author remembers. This tutorial assumes that you have fitted at least one Bayesian regression in R. By the end you should be able to read a diagram, make one, use it to look for mistakes, and report it.
+
+## Getting Started
+
+The package is on GitHub and needs R [@rcore] 4.1 or later. The code below installs it, together with brms and lme4 [@bates2015], which one of the examples uses.
+
+```{r install}
+#| eval: false
+install.packages(c("pak", "brms", "lme4"))
+pak::pak("batestguy/bayesdiagrams")
+library(bayesdiagrams)
+```
+
+Drawing a model from its JAGS code needs nothing more. Fitting one also needs the JAGS program and an R package that connects to it, such as rjags [@plummer2025].
+
+## Reading a Diagram
+
+Start with a regression that predicts an outcome *y* from one predictor *x*. Each line you type is a line of the model. The symbol `~` means "is distributed as," and `<-` means "equals."
+
+```{r regression}
+#| label: fig-regression
+#| fig-cap: "A robust regression. Each icon marks a family of distributions, and each arrow points at the parameter that the distribution or formula above it describes."
+#| fig-width: 6.5
+#| fig-height: 4.6
+reg <- bayes_diagram(
+  y[i]    ~ student_t(nu, mu[i], sigma),
+  mu[i]  <- beta[0] + beta[1] * x[i],
+  beta[0] ~ normal(100, 50),
+  beta[1] ~ normal(0, 10),
+  sigma   ~ uniform(0, 100),
+  nu      ~ exponential(0.03)
+)
+plot(reg)
+```
+
+```{r}
+#| include: false
+describe(reg)
+```
+
+Read @fig-regression from the bottom up. The data, $y_i$, come from a *t* distribution, which gives outlying scores less influence than a normal distribution would. The *t* distribution has three parameters, and each is written at the part of the curve it controls. The mean $\mu_i$ sits above the center, the scale $\sigma$ sits beside the small horizontal arrow, and $\nu$, which sets how heavy the tails are, sits at the side. Now follow the arrows upward. The mean equals the expression above the brace, $\beta_0 + \beta_1 x_i$. Each remaining parameter has its own prior, drawn at the top. The symbol beside an arrow says whether the quantity is drawn from a distribution (~) or calculated (=), and "... *i*" says that the step repeats for every observation.
+
+Three habits make reading quicker.
+
+1. **Every parameter should have an arrow or a number.** Data, such as the predictor values, have neither. Any other bare symbol is a constant that the author has still to explain.
+2. **Read the numbers, not the shape.** Each picture is an icon for a family of distributions, not a plot of your prior, and it looks the same whatever the numbers are. A normal prior with a standard deviation of 1 and one with a standard deviation of 100 have the same icon, and only the number beside the curve tells them apart. The two examples in the next section contain icons that would mislead anyone who took their shape literally.
+3. **Look for priors on priors.** A model is multilevel when a parameter, not a data value, has one value for each person or group, and those values come from a shared distribution whose own parameters have priors, as in @fig-sleep and @fig-clinics.
+
+## Drawing a Model You Have Already Written
+
+### Repeated Measures in brms
+
+Typing a model is useful for planning and teaching. For an analysis, take the diagram from the model itself. The `sleepstudy` data in the lme4 package hold the average daily reaction times, in milliseconds, of 18 people over 10 days in a study of sleep restriction [@belenky2003]. The first days were for training and baseline measurement, a distinction that this example ignores. A common model gives each person an intercept and a slope of their own.
+
+```{r sleep}
+#| label: fig-sleep
+#| fig-cap: "A multilevel model of reaction time with the default priors of brms. The two arrows from the multivariate normal distribution show that each person's departures from the average intercept and slope are drawn together. The prior beside β0 applies to the expected reaction time at the mean of Days (4.5), not at Day 0."
+#| fig-width: 6.5
+#| fig-height: 5.6
+sleep <- as_bayes_diagram(
+  brms::bf(Reaction ~ Days + (Days | Subject)),
+  data = lme4::sleepstudy
+)
+plot(sleep)
+```
+
+```{r}
+#| include: false
+describe(sleep)
+dp <- brms::default_prior(Reaction ~ Days + (Days | Subject), data = lme4::sleepstudy)
+t3 <- as.numeric(strsplit(gsub("student_t\\(|\\)", "", dp$prior[dp$class == "Intercept"]), ",")[[1]])
+stopifnot(length(t3) == 3, mean(lme4::sleepstudy$Days) == 4.5, dp$prior[dp$class == "cor"][1] == "lkj(1)")
+```
+
+Nothing has been fitted yet. The function asks brms which priors it would use, which makes the diagram a check to run *before* a long computation. A fitted brms model can be passed to the same function, and so can a fitted rstanarm model, as in `as_bayes_diagram(fit)`.
+
+@fig-sleep shows several things that the one-line formula does not. The slope for days, $\beta_{\text{Days}}$, has a flat prior, meaning that brms treats every value from minus to plus infinity as equally plausible. For the intercept and the three standard deviations, brms scaled its default priors to the data, which explains the values `r t3[2]` and `r t3[3]`. The 18 people's departures from the average intercept and slope come from one multivariate normal distribution, so the model also estimates how they are correlated, and that correlation has a prior of its own (labeled LKJ). The LKJ icon has a peak, but with a value of 1 and two effects every correlation from −1 to 1 is equally plausible. An author who meant to use informed priors, or who did not know that a correlation was being estimated, would see the difference here.
+
+One point needs care. brms places its prior for the intercept on the expected reaction time at the average value of Days, which is 4.5, and not at Day 0. The diagram writes that prior beside $\beta_0$. The package says so in a message and stores the message in `sleep$notes`, but neither the picture nor its description in words repeats it, so state it in your caption, as @fig-sleep does.
+
+If the flat prior is not what you want, state another and draw the model again. The values below are for illustration. They say that the average reaction time halfway through the study is very probably between 150 and 350 ms, and that the average change per day is very probably smaller than 40 ms in either direction.
+
+```{r priors}
+#| eval: false
+my_priors <- c(
+  brms::prior(normal(250, 50), class = Intercept),
+  brms::prior(normal(0, 20), class = b)
+)
+as_bayes_diagram(
+  brms::bf(Reaction ~ Days + (Days | Subject)),
+  data = lme4::sleepstudy, prior = my_priors
+)
+```
+
+A diagram shows which priors were chosen, not whether they are sensible. For that, simulate data from the priors and look at the result [@gabry2019]. Data cannot be simulated from a flat prior, so it has to be replaced first.
+
+### Success Rates in Several Groups in JAGS
+
+Suppose that several clinics each report how many of their clients completed a treatment. The model below, in JAGS code, lets every clinic have its own completion rate and assumes that the rates are similar without being equal.
+
+```{r clinics-code}
+clinics <- "model {
+  for (c in 1:Nclinics) {
+    completed[c] ~ dbin(theta[c], clients[c])
+    theta[c] ~ dbeta(omega * (kappa - 2) + 1,
+                     (1 - omega) * (kappa - 2) + 1)
+  }
+  omega ~ dbeta(2, 2)
+  kappa <- kappaMinusTwo + 2
+  kappaMinusTwo ~ dgamma(0.01, 0.01)
+}"
+```
+
+```{r clinics}
+#| label: fig-clinics
+#| fig-cap: "A hierarchical model of completion rates. The rates of the clinics share a beta distribution with a typical rate, ω, and a concentration, κ."
+#| fig-width: 5
+#| fig-height: 5.4
+rates <- as_bayes_diagram(jags_model(clinics))
+plot(rates)
+```
+
+```{r}
+#| include: false
+describe(rates)
+```
+
+The two parameters of the beta distribution are hard to interpret in the code. The package recognizes the algebra and shows the same distribution by its most typical value, $\omega$, and by how tightly the clinics cluster around it, $\kappa$ (@fig-clinics). Such rewriting is always announced in a message, and it can be switched off with `simplify = FALSE`.
+
+The gamma prior is on $\kappa - 2$, and its icon should not be read literally either. The icon looks like a hill, but a gamma distribution with both parameters at 0.01 puts about `r round(100 * pgamma(1, 0.01, 0.01))`% of its probability below 1.
+
+## Using a Diagram to Find a Mistake
+
+```{r mistake-setup}
+#| include: false
+set.seed(1)
+score <- round(rnorm(50, 100, 15))
+wrong <- "model {
+  for (i in 1:N) { score[i] ~ dnorm(mu, sigma) }
+  mu ~ dnorm(100, 0.001)
+  sigma ~ dunif(0, 50)
+}"
+right <- sub("dnorm(mu, sigma)", "dnorm(mu, 1 / sigma^2)", wrong, fixed = TRUE)
+fit <- function(code) {
+  m <- rjags::jags.model(textConnection(code), list(score = score, N = 50), n.chains = 4, quiet = TRUE,
+                         inits = lapply(1:4, function(k) list(.RNG.name = "base::Mersenne-Twister", .RNG.seed = k)))
+  update(m, 1000, progress.bar = "none")
+  s <- rjags::coda.samples(m, c("mu", "sigma"), 5000, progress.bar = "none")
+  stopifnot(max(coda::gelman.diag(s)$psrf[, 1]) < 1.01)
+  apply(as.matrix(s), 2, median)
+}
+bad <- fit(wrong); good <- fit(right)
+```
+
+Suppose that you have 50 test scores and want their mean and standard deviation. The code below looks reasonable.
+
+```{r mistake-code}
+#| eval: false
+wrong <- "model {
+  for (i in 1:N) { score[i] ~ dnorm(mu, sigma) }
+  mu ~ dnorm(100, 0.001)
+  sigma ~ dunif(0, 50)
+}"
+```
+
+JAGS runs it without complaint. I simulated 50 scores, whose standard deviation was `r num(sd(score), 1)`, and fitted the model with rjags, using four chains with 1,000 burn-in and 5,000 saved iterations each. All values of R-hat were below 1.01. The posterior median of the mean was `r num(bad["mu"], 1)`, close to the sample mean of `r num(mean(score), 1)`. The posterior median of `sigma`, however, was `r num(bad["sigma"], 3)`.
+
+Panel (a) of @fig-mistake shows why. The width of the normal distribution is labeled 1/√σ, not σ. JAGS describes a normal distribution by its precision, which is 1 divided by the variance, so the quantity called `sigma` in this code is not a standard deviation. The package converts precisions to standard deviations when it draws, and the odd label is the sign that something is wrong. Writing `dnorm(mu, 1 / sigma^2)` repairs the model. The label becomes $\sigma$ (panel b), and the posterior median of `sigma` becomes `r num(good["sigma"], 1)`. The estimated mean stays at `r num(good["mu"], 1)`, so checking the mean alone would not have revealed the mistake. A careful look at the estimate of `sigma` would have revealed it too, but only after fitting. The prior on $\mu$ reads 31.62 because of the same conversion. A precision of 0.001 is a standard deviation of about 31.6.
+
+```{r mistake}
+#| label: fig-mistake
+#| fig-cap: "The same model with and without a mistake."
+#| fig-subcap: 
+#|   - "With the mistake, the width of the scores is 1/√σ."
+#|   - "After the repair, the width is σ."
+#| layout-ncol: 2
+#| fig-width: 3.6
+#| fig-height: 3.8
+right <- sub("dnorm(mu, sigma)", "dnorm(mu, 1 / sigma^2)",
+             wrong, fixed = TRUE)
+plot(as_bayes_diagram(jags_model(wrong)))
+plot(as_bayes_diagram(jags_model(right)))
+```
+
+```{r}
+#| include: false
+describe(as_bayes_diagram(jags_model(wrong), quiet = TRUE), as_bayes_diagram(jags_model(right), quiet = TRUE))
+```
+
+When you check a model of your own, ask four questions of its diagram.
+
+- Does each parameter have the prior you intended, with the numbers you intended?
+- Is any prior flat, or set by the software, when you meant to choose it? The diagram does not mark defaults, so compare its numbers with the priors in your code.
+- Does everything that varies between people or groups have its own level?
+- Does every label name the quantity you think it names?
+
+## Reporting a Diagram
+
+A diagram supplements the written description of a model. Table 1 lists what the reporting guidelines ask for when a model is explained [@kruschke2021] and what is left for the text.
+
+**Table 1**
+
+*What a Diagram Reports and What It Leaves to the Text*
+
+| Step 1 of the guidelines asks for | The diagram shows | You still need to write |
+|:---|:---|:---|
+| The likelihood and its parameters | The distribution of the data and each parameter | What each symbol means, and which parameters matter for your question |
+| The structure of a multilevel model | Each level and what it feeds | Why the model has those levels |
+| The prior for every parameter | The type of each prior and its numbers | Why each prior is reasonable |
+| A formal specification | The model in graphical form | The code, in a public archive |
+| A check of what the priors predict | Nothing | The result of a prior predictive check |
+
+Save the figure in a format that can be enlarged without blurring, and write the caption so that it can be read on its own. Readers who cannot see the figure need the same information in words. The function `alt_text()` writes that description from the model.
+
+```{r report}
+#| eval: false
+save_diagram(rates, "figure3.pdf")
+alt_text(rates)
+```
+
+For @fig-clinics it returns the following text.
+
+> `r alt_text(rates)`
+
+Four other functions help when preparing a figure. `theme_diagram(rates, "mono")` gives black and white, `move_node()` shifts one part of the picture, `relabel()` changes how a symbol is written, and `diagram_grob()` lets you combine a diagram with other plots.
+
+## Limits
+
+A diagram shows what a model says, not whether the model is right. It cannot tell you that a prior is unreasonable, that the chains failed to converge, or that a predictor was left out for a poor reason. @campitelli2014 suggested improvements to diagrams of this kind in psychology, but I know of no study that has tested whether this style of diagram helps readers understand a model better than equations or other diagrams do, so its value for communication remains an assumption.
+
+The software has limits of its own. It does not read raw Stan code. For brms it covers common regression models and stops with a message when it meets a feature that it cannot draw, such as smooth terms, Gaussian processes, or mixtures. Large models can become crowded. The package is new. As a test I ran it on the 39 JAGS models that I could extract from the programs that accompany @kruschke2015. All 39 were drawn, and automatic checks found no overlapping parts or misplaced arrows, but these checks cannot detect a missing arrow or a wrong number. The test is also not independent, because I used the same models while developing the package, and I did not compare the results with the figures printed in the book. Compare each diagram with your code before you publish it.
+
+## Summary
+
+Diagrams in this style show the structure of a Bayesian model on one page. Read them from the data upward, check that every parameter has the prior you intended, and take the diagram from the model itself so that it shows what was run. Draw one before fitting, to catch mistakes early, and include one when reporting, with a description in words.
+
+## Author Contributions
+
+Jerry Zachary Bannister: [CRediT roles to be confirmed by the author, for example conceptualization, software, validation, writing – original draft, writing – review and editing].
+
+## Conflicts of Interest
+
+The author created and maintains the bayesdiagrams package described in this article. The package is free and open source, and the author receives no income from it. [Author to confirm.]
+
+## Use of Artificial Intelligence
+
+Claude Opus 5.6 (Anthropic), a large language model, was used to write much of the package's code and tests and to draft this manuscript. Claude Sonnet 5.6 (Anthropic) was used to review the code and the draft. [Author to confirm before submission, together with every statement in the text that begins with "I": The author directed the work, checked the code, figures, and text, and takes responsibility for the content.]
+
+## Funding
+
+[To be completed by the author.]
+
+## Data, Materials, and Online Resources
+
+The package is available at <https://github.com/batestguy/bayesdiagrams>, with guides at <https://batestguy.github.io/bayesdiagrams/>. The file that generates this article, including every figure and every number reported from a model, is in the `paper` folder of that repository. This version was built with bayesdiagrams `r packageVersion("bayesdiagrams")`, brms `r packageVersion("brms")`, and `r R.version.string`. The sleep data [@belenky2003] are distributed with the lme4 package. The test scores were simulated. [A permanent archive with a DOI is to be added before submission.]
+
+## References

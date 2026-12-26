@@ -277,6 +277,11 @@ boxes_meet <- function(a, b, pad = 1) {
   a[1] - pad < b[2] && b[1] < a[2] + pad && a[3] - pad < b[4] && b[3] < a[4] + pad
 }
 
+# Two labels side by side with little room between them read as one label.
+run_together <- function(a, b, room = 16) {
+  a[3] < b[4] && b[3] < a[4] && a[1] - room < b[2] && b[1] < a[2] + room
+}
+
 # Try places along the arrow, both sides, and keep the first that is clear.
 place_relation <- function(edge, a, others, boxes, labels, th) {
   lab <- relation_box(edge, th)
@@ -290,6 +295,7 @@ place_relation <- function(edge, a, others, boxes, labels, th) {
     while (box_path_gap(k + c(push, push, 0, 0), a$path) < 5) push <- push + s
     k <- k + c(push, push, 0, 0)
     bad <- 10 * sum(vapply(boxes, boxes_meet, TRUE, b = k)) + 10 * sum(vapply(labels, boxes_meet, TRUE, b = k)) +
+      2 * sum(vapply(labels, run_together, TRUE, b = k)) +
       3 * sum(vapply(others, function(o) box_path_gap(k, o) < 3, TRUE)) +
       (side != first) * 0.5 + abs(t - 0.5)
     if (bad < low) { low <- bad; best <- shift_box(b, push) }
@@ -399,6 +405,7 @@ check_scene <- function(scene, nodes, edges) {
     if (any(vapply(scene$arrows[-k], function(o) box_path_gap(a$label, o$path) < 0.5, TRUE))) bad <- c(bad, paste("label on an arrow:", what))
     if (any(vapply(scene$boxes, boxes_meet, TRUE, b = a$label, pad = 0))) bad <- c(bad, paste("label on a picture:", what))
     if (any(vapply(scene$arrows[-k], function(o) !is.null(o$label) && boxes_meet(o$label, a$label, 0), TRUE))) bad <- c(bad, paste("labels overlap:", what))
+    if (any(vapply(scene$arrows[-k], function(o) !is.null(o$label) && run_together(o$label, a$label, 12), TRUE))) bad <- c(bad, paste("labels run together:", what))
   }
   inside <- vapply(scene$shapes, function(s) {
     x <- shape_extent(s); all(x[c(1, 3)] >= scene$extent[c(1, 3)] - 1e-6, x[c(2, 4)] <= scene$extent[c(2, 4)] + 1e-6)

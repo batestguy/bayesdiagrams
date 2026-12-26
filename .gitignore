@@ -7,3 +7,7 @@ docs/
 .claude/
 CLAUDE.local.md
 Rplots.pdf
+paper/tutorial_files/
+paper/alt-text.txt
+paper/.quarto/
+paper/*.html

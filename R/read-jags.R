@@ -132,6 +132,7 @@ jags_dist <- function(e) {
 }
 
 read_jags <- function(code, simplify, notes) {
+  if (grepl("(^|\\s|\\})parameters\\s*\\{", gsub("(?s)/\\*.*?\\*/|#[^\n]*", " ", code, perl = TRUE))) stop("This looks like Stan code, which cannot be read. Type the model with bayes_diagram() instead.", call. = FALSE)
   p <- parse_jags(code)
   if (p$data) notes$add("The data block only prepares the data, so it is not drawn.")
   simplify_jags(jags_statements(p$body), simplify, notes$add)

@@ -31,12 +31,13 @@ jobs:
       # rjags needs JAGS 5, which Ubuntu does not have yet, so Linux goes without
       # rjags and runjags. On macOS and Windows they install but do not load, so
       # the one test that reads live rjags and runjags objects is skipped on every
-      # system here. Run it on a computer that has JAGS.
+      # system here. Run it on a computer that has JAGS. rstanarm does not compile
+      # on the development version of R, so that check goes without it.
       - if: runner.os == 'Linux'
         uses: r-lib/actions/setup-r-dependencies@v2
         with:
           dependencies: '"hard"'
-          extra-packages: any::rcmdcheck, any::brms, any::knitr, any::lme4, any::rmarkdown, any::rstanarm, any::testthat, any::vdiffr, any::withr
+          extra-packages: any::rcmdcheck, any::brms, any::knitr, any::lme4, any::rmarkdown, any::testthat, any::vdiffr, any::withr${{ matrix.config.r == 'release' && ', any::rstanarm' || '' }}
       - if: runner.os != 'Linux'
         uses: r-lib/actions/setup-r-dependencies@v2
         with:

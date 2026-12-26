@@ -102,3 +102,9 @@ test_that("models from rjags and runjags are read", {
                                                            adapt = 100, silent.jags = TRUE, summarise = FALSE)))
   expect_identical(arrows(as_bayes_diagram(r, quiet = TRUE)), want)
 })
+
+test_that("Stan code is named as such", {
+  expect_error(as_bayes_diagram(jags_model("data { real y; } parameters { real mu; } model { y ~ normal(mu, 1); }")), "Stan code")
+  # the word in a comment is not
+  expect_length(jags("model { /* the parameters {a, b} */ y ~ dnorm(mu, 1) # parameters {\n mu ~ dnorm(0, 1) }")$nodes, 3)
+})

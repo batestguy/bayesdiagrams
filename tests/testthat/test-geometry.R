@@ -56,3 +56,16 @@ test_that("arrows packed side by side are not labelled on top of each other", {
   s$arrows[[1]]$label <- c(mid[[1]] - 3, mid[[1]] + 3, mid[[2]] - 3, mid[[2]] + 3)
   expect_match(check_scene(s, d$nodes, d$edges), "label on an arrow", all = FALSE)
 })
+
+test_that("neighbouring labels do not read as one", {
+  skip_if_not_installed("brms")
+  skip_if_not_installed("lme4")
+  d <- as_bayes_diagram(brms::bf(Reaction ~ Days + (Days | Subject)), data = lme4::sleepstudy, quiet = TRUE)
+  expect_identical(problems(d), character())
+  # and the check does notice two labels side by side
+  s <- diagram_scene(d)
+  k <- which(!vapply(s$arrows, function(a) is.null(a$label), TRUE))[1:2]
+  l <- s$arrows[[k[1]]]$label
+  s$arrows[[k[2]]]$label <- l + (l[2] - l[1] + 8) * c(1, 1, 0, 0)
+  expect_match(check_scene(s, d$nodes, d$edges), "labels run together", all = FALSE)
+})
