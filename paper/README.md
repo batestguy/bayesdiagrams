@@ -6,7 +6,7 @@
 
 This needs JAGS and the R packages bayesdiagrams, brms, coda, knitr, lme4, ragg, rjags and rmarkdown. The first build downloads the APA citation style. `alt-text.lua` attaches the description of each figure for screen readers. `reference.docx` sets the font (pandoc's standard template with Times New Roman).
 
-Items in square brackets are still to be filled in by the author.
+The archived copy is at https://doi.org/10.5281/zenodo.25655922.
 
 ## Where the claims come from
 

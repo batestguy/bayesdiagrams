@@ -2,7 +2,8 @@ bibentry("Manual",
   title = "bayesdiagrams: Kruschke-Style Diagrams of Bayesian Models",
   author = person("Jerry Zachary", "Bannister"),
   year = "2026",
-  note = "R package version 0.1.0")
+  note = "R package version 0.1.0",
+  doi = "10.5281/zenodo.25655922")
 bibentry("Book",
   header = "The style of diagram comes from:",
   title = "Doing Bayesian Data Analysis: A Tutorial with R, JAGS, and Stan",

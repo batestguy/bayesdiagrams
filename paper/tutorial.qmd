@@ -285,15 +285,15 @@ Diagrams in this style show the structure of a Bayesian model on one page. Read 
 
 ## Author Contributions
 
-Jerry Zachary Bannister: [CRediT roles to be confirmed by the author, for example conceptualization, software, validation, writing – original draft, writing – review and editing].
+Jerry Zachary Bannister: conceptualization, software (direction), validation, and writing – review and editing. The use of artificial intelligence in writing the code and the first draft is described below.
 
 ## Conflicts of Interest
 
-The author created and maintains the bayesdiagrams package described in this article. The package is free and open source, and the author receives no income from it. [Author to confirm.]
+The author created and maintains the bayesdiagrams package described in this article. The package is free and open source, and the author receives no income from it.
 
 ## Use of Artificial Intelligence
 
-Claude Opus 5.6 (Anthropic), a large language model, was used to write much of the package's code and tests and to draft this manuscript. Claude Sonnet 5.6 (Anthropic) was used to review the code and the draft. [Author to confirm before submission, together with every statement in the text that begins with "I": The author directed the work, checked the code, figures, and text, and takes responsibility for the content.]
+Claude Opus 5.6 (Anthropic), a large language model, was used to write much of the package's code and tests and to draft this manuscript. Claude Sonnet 5.6 (Anthropic) was used to review the code and the draft. The author directed the work, checked the results, reviewed and edited the text, and takes responsibility for the content.
 
 ## Funding
 
@@ -301,6 +301,6 @@ This work received no specific funding.
 
 ## Data, Materials, and Online Resources
 
-The package is available at <https://github.com/batestguy/bayesdiagrams>, with guides at <https://batestguy.github.io/bayesdiagrams/>. The file that generates this article, including every figure and every number reported from a model, is in the `paper` folder of that repository. This version was built with bayesdiagrams `r packageVersion("bayesdiagrams")`, brms `r packageVersion("brms")`, and `r R.version.string`. The sleep data [@belenky2003] are distributed with the lme4 package. The test scores were simulated. [A permanent archive with a DOI is to be added before submission.]
+The package is available at <https://github.com/batestguy/bayesdiagrams>, with guides at <https://batestguy.github.io/bayesdiagrams/>. The file that generates this article, including every figure and every number reported from a model, is in the `paper` folder of that repository. This version was built with bayesdiagrams `r packageVersion("bayesdiagrams")`, brms `r packageVersion("brms")`, and `r R.version.string`. The sleep data [@belenky2003] are distributed with the lme4 package. The test scores were simulated. A permanent copy of the package, this article, and its source files is archived at <https://doi.org/10.5281/zenodo.25655922>.
 
 ## References
