@@ -1,0 +1,11 @@
+^CLAUDE\.md$
+^data-raw$
+^step1-pictures$
+^README\.Rmd$
+^_pkgdown\.yml$
+^docs$
+^\.github$
+^\.claude$
+^LICENSE\.md$
+^Rplots\.pdf$
+^\.gitattributes$

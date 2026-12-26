@@ -1,0 +1,11 @@
+# Robust straight-line regression: t-distributed noise, so outliers matter less.
+model {
+  for (i in 1:N) {
+    y[i] ~ dt(mu[i], 1 / sigma^2, nu)
+    mu[i] <- beta0 + beta1 * x[i]
+  }
+  beta0 ~ dnorm(0, 1 / 100^2)
+  beta1 ~ dnorm(0, 1 / 10^2)
+  sigma ~ dunif(0, 50)
+  nu ~ dexp(1 / 30)
+}

@@ -1,0 +1,9 @@
+.Rproj.user
+.Rhistory
+.RData
+docs/
+*.Rcheck/
+*.tar.gz
+.claude/
+CLAUDE.local.md
+Rplots.pdf

@@ -1,0 +1,7 @@
+The package code is under the MIT licence (see LICENSE).
+
+inst/fonts/STIXTwoText-Regular.ttf and inst/fonts/STIXTwoText-Italic.ttf
+  STIX Two, version 2.13 b171, unmodified, from
+  https://github.com/stipub/stixfonts (tag v2.13b171, folder fonts/static_ttf)
+  Copyright 2001-2021 The STIX Fonts Project Authors.
+  SIL Open Font License 1.1; full text in inst/fonts/OFL.txt.

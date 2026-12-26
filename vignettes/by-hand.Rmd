@@ -1,0 +1,87 @@
+---
+title: "Drawing a model by hand"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Drawing a model by hand}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7, fig.height = 5, dev = "ragg_png", dpi = 120)
+library(bayesdiagrams)
+```
+
+Write each line of the model as you would on paper. Use `~` for "is distributed as" and `<-` for "equals".
+
+```{r regression, fig.alt = "Robust regression drawn as a diagram: four priors at the top feed the straight-line formula and the t distribution of the data."}
+d <- bayes_diagram(
+  y[i]    ~ student_t(nu, mu[i], sigma),
+  mu[i]  <- beta[0] + beta[1] * x[i],
+  beta[0] ~ normal(M[0], S[0]),
+  beta[1] ~ normal(M[1], S[1]),
+  sigma   ~ uniform(L, H),
+  nu      ~ exponential(K)
+)
+d
+```
+
+## How to read it
+
+- Each picture is a distribution. Its parameters sit where they act: the mean over the centre, the spread beside the curve.
+- Each arrow lands on the symbol it informs. `~` beside an arrow means "is distributed as"; `=` means "equals".
+- `… i` means the arrow is repeated for every `i`.
+- The curve shows the *family*. `normal(0, 1)` and `normal(0, 100)` have the same picture; the numbers tell them apart.
+
+## Subscripts
+
+A single lower-case letter, such as the `i` in `y[i]`, is taken to repeat. Anything else, such as `omega` in `A[omega]`, is just a label. If a letter is a label, say which subscripts repeat:
+
+```{r varying, fig.height = 6.5, fig.alt = "A model whose intercepts and slopes vary by subject, with a prior on each group mean and spread."}
+bayes_diagram(
+  y[i]     ~ normal(mu[i], sigma),
+  mu[i]   <- a[s[i]] + b[s[i]] * x[i],
+  a[s]     ~ normal(mu[a], sigma[a]),
+  b[s]     ~ normal(mu[b], sigma[b]),
+  mu[a]    ~ normal(0, 10),
+  sigma[a] ~ half_cauchy(5),
+  mu[b]    ~ normal(0, 10),
+  sigma[b] ~ half_cauchy(5),
+  sigma    ~ half_t(3, 10),
+  index = c("i", "s")
+)
+```
+
+## Shapes, shifts and limits
+
+A beta distribution can be given by its mode and concentration, a prior can be placed on a shifted quantity, and `lower` or `upper` cuts a distribution off.
+
+```{r coins, fig.height = 6.5, fig.alt = "Coins from one mint: a beta distribution with mode omega and concentration kappa gives each coin its bias."}
+bayes_diagram(
+  y[i | s]  ~ bernoulli(theta[s]),
+  theta[s]  ~ beta(mode = omega, concentration = kappa),
+  omega     ~ beta(A[omega], B[omega]),
+  kappa - 2 ~ gamma(S[kappa], R[kappa])
+)
+```
+
+`distributions()` lists every distribution available, and `register_distribution()` adds your own.
+
+## Adjusting and saving
+
+```{r adjust, fig.alt = "The regression diagram in black and white with the uniform prior moved to the right."}
+d |>
+  move_node("sigma", dx = 0.4) |>
+  theme_diagram("mono")
+```
+
+```{r save, eval = FALSE}
+save_diagram(d, "model.pdf")            # or .svg, .png
+save_diagram(d, "model.png", width = 6) # 6 inches wide
+```
+
+`alt_text()` describes the diagram in words, for screen readers:
+
+```{r alt}
+alt_text(d)
+```

@@ -1,0 +1,39 @@
+Package: bayesdiagrams
+Title: Kruschke-Style Diagrams of Bayesian Models
+Version: 0.1.0
+Authors@R: c(
+    person("Jerry Zachary", "Bannister", email = "batesthommie@gmail.com", role = c("aut", "cre")),
+    person("The STIX Fonts Project Authors", role = "cph", comment = "bundled STIX Two fonts, inst/fonts"))
+Copyright: See inst/COPYRIGHTS for the bundled fonts.
+Description: Draws hierarchical diagrams of Bayesian models in the style
+    popularised by Kruschke (2015, ISBN:9780124058880): every prior and
+    likelihood is shown as a small picture of its distribution, and every
+    arrow points at the parameter it informs.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+Depends: R (>= 4.1.0)
+Imports:
+    grDevices,
+    grid,
+    ragg,
+    stats,
+    svglite,
+    systemfonts (>= 1.1.0),
+    tools,
+    utils
+Suggests:
+    brms,
+    knitr,
+    lme4,
+    rjags,
+    rmarkdown,
+    rstanarm,
+    runjags,
+    testthat (>= 3.0.0),
+    vdiffr,
+    withr
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+Config/testthat/parallel: true
+Config/roxygen2/version: 8.1.1

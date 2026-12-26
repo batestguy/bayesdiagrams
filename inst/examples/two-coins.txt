@@ -1,0 +1,10 @@
+# Several coins from one mint: each coin's bias comes from a shared distribution.
+model {
+  for (c in 1:Ncoins) {
+    heads[c] ~ dbin(theta[c], flips[c])
+    theta[c] ~ dbeta(omega * (kappa - 2) + 1, (1 - omega) * (kappa - 2) + 1)
+  }
+  omega ~ dbeta(2, 2)
+  kappa <- kappaMinusTwo + 2
+  kappaMinusTwo ~ dgamma(0.01, 0.01)
+}

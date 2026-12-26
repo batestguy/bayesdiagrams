@@ -1,0 +1,15 @@
+url: https://batestguy.github.io/bayesdiagrams/
+template:
+  bootstrap: 5
+reference:
+- title: Make a diagram
+  contents: [bayes_diagram, as_bayes_diagram, jags_model]
+- title: Adjust it
+  contents: [move_node, theme_diagram]
+- title: Use it
+  contents: [plot.bayes_diagram, diagram_grob, save_diagram, alt_text]
+- title: Distributions
+  contents: [distributions, register_distribution]
+articles:
+- title: Guides
+  contents: [by-hand, from-jags, from-brms-rstanarm]

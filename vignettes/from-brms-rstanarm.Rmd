@@ -1,0 +1,51 @@
+---
+title: "From brms and rstanarm"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{From brms and rstanarm}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+has <- requireNamespace("brms", quietly = TRUE) && requireNamespace("rstanarm", quietly = TRUE) &&
+  requireNamespace("lme4", quietly = TRUE)
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7.5, fig.height = 5.5, dev = "ragg_png", dpi = 120, eval = has)
+library(bayesdiagrams)
+```
+
+## brms
+
+Pass a fitted model. Or, before fitting anything, pass a formula, the data and your priors; this shows the default priors you have not set.
+
+```{r brms, message = TRUE, warning = FALSE, fig.alt = "A brms model of sleep reaction times with intercepts and slopes that vary by subject."}
+library(brms)
+as_bayes_diagram(
+  bf(Reaction ~ Days + (1 | Subject)),
+  data = lme4::sleepstudy,
+  prior = prior(normal(0, 50), class = b)
+)
+```
+
+A distribution labelled "flat" is brms's improper default: every value is equally likely beforehand. It is often a sign that a prior is still missing.
+
+## rstanarm
+
+rstanarm rescales its default priors to fit the data. The diagram shows the scales that were really used.
+
+```{r rstanarm, message = FALSE, warning = FALSE, results = "hide", fig.alt = "An rstanarm straight-line regression with its adjusted prior scales."}
+fit <- rstanarm::stan_glm(mpg ~ wt, data = mtcars, chains = 1, iter = 200, refresh = 0)
+as_bayes_diagram(fit)
+```
+
+## What is not supported
+
+These stop with a message rather than draw something misleading.
+
+- **brms:** smooth terms, Gaussian processes, monotonic and measurement-error terms, autocorrelation, non-linear formulas, several outcomes, mixtures, zero-inflated and hurdle families, equidistant or sum-to-zero thresholds, `decomp = "QR"`, `constant()` priors, and special priors such as the horseshoe.
+- **rstanarm:** anything other than `stan_glm()`, `stan_glmer()` and their close relatives, and special priors such as `hs()` or `R2()`.
+- **Raw Stan code** is not read at all.
+
+These are drawn with something left out, and a message says so: observation weights, censoring, and offsets in rstanarm.
+
+If a column of your data has the same name as a parameter, such as `sigma`, the parameter is written `sigma_par`.
