@@ -1,0 +1,11 @@
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  by-hand: by-hand.html
+  from-brms-rstanarm: from-brms-rstanarm.html
+  from-jags: from-jags.html
+last_built: 2026-12-26T10:25Z
+urls:
+  reference: https://batestguy.github.io/bayesdiagrams/reference
+  article: https://batestguy.github.io/bayesdiagrams/articles
