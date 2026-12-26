@@ -10,13 +10,16 @@
 ## Citation
 
 Bannister J (2026). *bayesdiagrams: Kruschke-Style Diagrams of Bayesian
-Models*. R package version 0.1.0.
+Models*.
+[doi:10.5281/zenodo.25655922](https://doi.org/10.5281/zenodo.25655922).
+R package version 0.1.0.
 
     @Manual{,
       title = {bayesdiagrams: Kruschke-Style Diagrams of Bayesian Models},
       author = {Jerry Zachary Bannister},
       year = {2026},
       note = {R package version 0.1.0},
+      doi = {10.5281/zenodo.25655922},
     }
 
 Kruschke J (2015). *Doing Bayesian Data Analysis: A Tutorial with R,
